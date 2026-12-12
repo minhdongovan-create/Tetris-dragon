@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared Validation Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAccountId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 16 && id.matches('^[a-z0-9_.-]+$');
+    }
+
+    function isValidUsername(name) {
+      return name is string && name.size() >= 3 && name.size() <= 16 && name.matches('^[a-zA-Z0-9_.-]+$');
+    }
+
+    function isValidHex(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen && val.matches('^[a-f0-9]+$');
+    }
+
+    function isValidEntryId(id) {
+      return id is string && id.size() >= 8 && id.size() <= 40 && id.matches('^[a-zA-Z0-9_.-]+$');
+    }
+
+    // Entity Validator: Account
+    function isValidAccount(data, accountId) {
+      return data.keys().hasAll(['username', 'usernameKey', 'salt', 'passwordHash', 'createdAt'])
+        && data.keys().hasOnly(['username', 'usernameKey', 'salt', 'passwordHash', 'createdAt'])
+        && isValidUsername(data.username)
+        && isValidAccountId(data.usernameKey)
+        && data.usernameKey == accountId
+        && isValidHex(data.salt, 32, 32)
+        && isValidHex(data.passwordHash, 64, 128)
+        && data.createdAt is timestamp;
+    }
+
+    // Entity Validator: LeaderboardEntry
+    function isValidLeaderboardEntry(data, entryId) {
+      return data.keys().hasAll(['name', 'accountKey', 'scope', 'score', 'level', 'lines', 'mode', 'date', 'timeStr', 'dayKey', 'weekKey', 'createdAt'])
+        && data.keys().hasOnly(['name', 'accountKey', 'scope', 'score', 'level', 'lines', 'mode', 'date', 'timeStr', 'dayKey', 'weekKey', 'createdAt'])
+        && isValidUsername(data.name)
+        && isValidAccountId(data.accountKey)
+        && data.scope in ['all', 'weekly', 'daily']
+        && data.score is int && data.score > 0 && data.score <= 10000000
+        && data.level is int && data.level >= 1 && data.level <= 999
+        && data.lines is int && data.lines >= 0 && data.lines <= 999999
+        && data.mode == 'classic'
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 16
+        && data.timeStr is string && data.timeStr.size() >= 10 && data.timeStr.size() <= 32
+        && data.dayKey is string && data.dayKey.size() == 10 && data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.weekKey is string && data.weekKey.size() == 8 && data.weekKey.matches('^[0-9]{4}-W[0-9]{2}$')
+        && data.createdAt is timestamp
+        && (
+          (data.scope == 'all' && entryId == data.accountKey + '__all')
+          || (data.scope == 'weekly' && entryId == data.accountKey + '__w_' + data.weekKey)
+          || (data.scope == 'daily' && entryId == data.accountKey + '__d_' + data.dayKey)
+        );
+    }
+
+    // Entity Validator: PlayerProfile
+    function isValidPlayerProfile(data, profileId) {
+      return data.keys().hasAll(['username', 'usernameKey', 'highScore', 'blockStyle', 'initialLevel', 'sound', 'ghostPiece', 'splashEffect', 'collapseEffect', 'shakeEffect', 'updatedAt'])
+        && data.keys().hasOnly(['username', 'usernameKey', 'highScore', 'blockStyle', 'initialLevel', 'sound', 'ghostPiece', 'splashEffect', 'collapseEffect', 'shakeEffect', 'updatedAt'])
+        && isValidUsername(data.username)
+        && isValidAccountId(data.usernameKey)
+        && data.usernameKey == profileId
+        && data.highScore is int && data.highScore >= 0 && data.highScore <= 10000000
+        && data.blockStyle in ['cyber-gem', 'neon-matrix', 'glossy-jelly', 'arcade-chiseled']
+        && data.initialLevel is int && data.initialLevel >= 1 && data.initialLevel <= 20
+        && data.sound is bool
+        && data.ghostPiece is bool
+        && data.splashEffect is bool
+        && data.collapseEffect is bool
+        && data.shakeEffect is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // Startup connection check document only
+    match /test/{testId} {
+      allow get: if testId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Accounts Collection (immutable once created; list disallowed to prevent scraping)
+    match /accounts/{accountId} {
+      allow get: if isValidAccountId(accountId);
+      allow list: if false;
+      allow create: if isValidAccountId(accountId)
+        && isValidAccount(incoming(), accountId)
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // Leaderboard Collection (must link to an existing account; deterministic bucket IDs; monotonic score updates)
+    match /leaderboard/{entryId} {
+      allow get: if isValidEntryId(entryId);
+      allow list: if resource.data.score > 0;
+      allow create: if isValidEntryId(entryId)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/accounts/$(incoming().accountKey))
+        && get(/databases/$(database)/documents/accounts/$(incoming().accountKey)).data.username == incoming().name;
+      allow update: if isValidEntryId(entryId)
+        && isValidLeaderboardEntry(incoming(), entryId)
+        && incoming().createdAt == request.time
+        && incoming().accountKey == existing().accountKey
+        && incoming().name == existing().name
+        && incoming().scope == existing().scope
+        && incoming().mode == existing().mode
+        && incoming().score > existing().score
+        && incoming().diff(existing()).affectedKeys().hasOnly(['score', 'level', 'lines', 'date', 'timeStr', 'dayKey', 'weekKey', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // Player Profiles Collection (settings & highScore synced per account; list disallowed)
+    match /player_profiles/{profileId} {
+      allow get: if isValidAccountId(profileId);
+      allow list: if false;
+      allow create: if isValidAccountId(profileId)
+        && isValidPlayerProfile(incoming(), profileId)
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/accounts/$(profileId))
+        && getAfter(/databases/$(database)/documents/accounts/$(profileId)).data.username == incoming().username;
+      allow update: if isValidAccountId(profileId)
+        && isValidPlayerProfile(incoming(), profileId)
+        && incoming().updatedAt == request.time
+        && incoming().username == existing().username
+        && incoming().usernameKey == existing().usernameKey
+        && incoming().highScore >= existing().highScore
+        && incoming().diff(existing()).affectedKeys().hasOnly(['highScore', 'blockStyle', 'initialLevel', 'sound', 'ghostPiece', 'splashEffect', 'collapseEffect', 'shakeEffect', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

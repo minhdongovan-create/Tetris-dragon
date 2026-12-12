@@ -1,0 +1,208 @@
+{
+  "entities": {
+    "Account": {
+      "title": "Account",
+      "description": "Registered BlockDrop Tetris user account credentials (no PII).",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "description": "Display username chosen at registration.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_.-]+$"
+        },
+        "usernameKey": {
+          "type": "string",
+          "description": "Lowercase normalized username used as document ID.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_.-]+$"
+        },
+        "salt": {
+          "type": "string",
+          "description": "Random 16-byte hex salt for PBKDF2 password hashing.",
+          "minLength": 32,
+          "maxLength": 32,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "passwordHash": {
+          "type": "string",
+          "description": "PBKDF2-SHA256 password hash hex digest.",
+          "minLength": 64,
+          "maxLength": 128,
+          "pattern": "^[a-f0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the account was created."
+        }
+      },
+      "required": ["username", "usernameKey", "salt", "passwordHash", "createdAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Classic mode best score entry per account for all-time, weekly, or daily leaderboard.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Verified account username.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_.-]+$"
+        },
+        "accountKey": {
+          "type": "string",
+          "description": "Normalized account usernameKey referencing /accounts/{accountKey}.",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_.-]+$"
+        },
+        "scope": {
+          "type": "string",
+          "description": "Leaderboard bucket scope for deterministic uniqueness.",
+          "enum": ["all", "weekly", "daily"]
+        },
+        "score": {
+          "type": "integer",
+          "description": "Player Classic mode score."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Level reached in the round."
+        },
+        "lines": {
+          "type": "integer",
+          "description": "Total lines cleared in the round."
+        },
+        "mode": {
+          "type": "string",
+          "description": "Game mode (only classic allowed on leaderboard).",
+          "enum": ["classic"]
+        },
+        "date": {
+          "type": "string",
+          "description": "Formatted VN date string.",
+          "minLength": 8,
+          "maxLength": 16
+        },
+        "timeStr": {
+          "type": "string",
+          "description": "Formatted VN time and date string.",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "dayKey": {
+          "type": "string",
+          "description": "VN day bucket YYYY-MM-DD.",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "weekKey": {
+          "type": "string",
+          "description": "ISO week bucket YYYY-Www.",
+          "minLength": 8,
+          "maxLength": 8,
+          "pattern": "^[0-9]{4}-W[0-9]{2}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the record."
+        }
+      },
+      "required": [
+        "name",
+        "accountKey",
+        "scope",
+        "score",
+        "level",
+        "lines",
+        "mode",
+        "date",
+        "timeStr",
+        "dayKey",
+        "weekKey",
+        "createdAt"
+      ]
+    },
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Online persisted game settings and personal high score for an account.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-zA-Z0-9_.-]+$"
+        },
+        "usernameKey": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 16,
+          "pattern": "^[a-z0-9_.-]+$"
+        },
+        "highScore": {
+          "type": "integer"
+        },
+        "blockStyle": {
+          "type": "string",
+          "enum": ["cyber-gem", "neon-matrix", "glossy-jelly", "arcade-chiseled"]
+        },
+        "initialLevel": {
+          "type": "integer"
+        },
+        "sound": {
+          "type": "boolean"
+        },
+        "ghostPiece": {
+          "type": "boolean"
+        },
+        "splashEffect": {
+          "type": "boolean"
+        },
+        "collapseEffect": {
+          "type": "boolean"
+        },
+        "shakeEffect": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "username",
+        "usernameKey",
+        "highScore",
+        "blockStyle",
+        "initialLevel",
+        "sound",
+        "ghostPiece",
+        "splashEffect",
+        "collapseEffect",
+        "shakeEffect",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/Account" },
+      "description": "Account credentials keyed by lowercase usernameKey."
+    },
+    "/leaderboard/{entryId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Classic mode best scores per account and time scope (all, weekly, daily)."
+    },
+    "/player_profiles/{profileId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Synced player settings and personal high score keyed by usernameKey."
+    }
+  }
+}
