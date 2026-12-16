@@ -2,6 +2,9 @@
 
 > Game xếp hình Tetris phong cách Arcade hiện đại trên nền web — mượt mà trên cả máy tính lẫn điện thoại, tích hợp đấu Boss, Multiplayer 1v1 thời gian thực, đấu AI, tự quay Highlight và bảng xếp hạng trực tuyến.
 
+- **🌐 Ứng dụng trực tuyến (Vercel):** [https://tetris-dragonbydo-31g6law9y-tetrisers.vercel.app/](https://tetris-dragonbydo-31g6law9y-tetrisers.vercel.app/)
+- **📄 Tài liệu đặc tả (Spec):** [Google Drive — Thư mục Spec dự án](https://drive.google.com/drive/u/2/folders/1d11brfJ-ZkcpwaRB463hwpUuc7x-VrQs)
+
 ---
 
 ## 1. Website là gì?

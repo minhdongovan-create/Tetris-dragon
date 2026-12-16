@@ -412,6 +412,33 @@ function removePlayerFromRoom(player, isDisconnect = false) {
 async function bootstrap() {
   const app = express();
   const server = http.createServer(app);
+  const extraAllowedOrigins = String(process.env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    if (typeof origin === "string" && origin) {
+      let allowed = false;
+      try {
+        const parsed = new URL(origin);
+        const host = parsed.hostname.toLowerCase();
+        if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app") || host.endsWith(".run.app") || extraAllowedOrigins.includes(origin) || process.env.APP_URL && origin === process.env.APP_URL.replace(/\/+$/, "")) {
+          allowed = true;
+        }
+      } catch {
+        allowed = false;
+      }
+      if (allowed) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+        res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+        res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+      }
+    }
+    if (req.method === "OPTIONS") {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
   app.use(express.json());
   app.get("/health", (_req, res) => {
     res.status(200).json({
@@ -784,7 +811,11 @@ async function bootstrap() {
   if (!isProd) {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server, path: "/vite-hmr" }
+      },
       appType: "spa"
     });
     app.use(vite.middlewares);
