@@ -9,6 +9,13 @@
   <meta property="og:description" content="Chơi game Tetris miễn phí, mượt mà trên mọi thiết bị. Thử thách phản xạ và xếp hạng điểm cao!">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#090d16">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BlockDrop">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
@@ -4632,6 +4639,30 @@
     .hl-export-status.visible {
       display: block;
     }
+
+    .pwa-offline-pill {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      z-index: 90;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: rgba(245, 158, 11, 0.92);
+      color: #090d16;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+    }
+
+    .pwa-offline-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #090d16;
+    }
   </style>
 </head>
 <body>
@@ -4658,6 +4689,10 @@
         <button class="nav-btn" data-page="guide">Hướng dẫn</button>
         <button class="nav-btn" data-page="settings">Cài đặt</button>
         <button class="nav-btn" data-page="about">Thông tin</button>
+        <button type="button" class="auth-header-btn" id="pwaInstallBtn" style="display: none;" title="Cài đặt ứng dụng">
+          <span>📲</span>
+          <span>Cài app</span>
+        </button>
         <button type="button" class="auth-header-btn" id="headerAuthBtn" title="Tài khoản">
           <span id="headerAuthIcon">👤</span>
           <span id="headerAuthText">Đăng nhập</span>
@@ -5534,6 +5569,17 @@
           </div>
         </div>
 
+        <div class="setting-item is-account-row">
+          <div class="setting-info">
+            <h4>Ứng dụng &amp; Chơi Offline (PWA)</h4>
+            <p>Cài đặt lên màn hình chính để chơi Cơ Bản, Đánh Boss &amp; Đấu AI không cần mạng.</p>
+          </div>
+          <div class="setting-account-actions">
+            <span id="pwaInstallStatus" class="auth-status-pill">Đang chạy trên trình duyệt</span>
+            <button type="button" class="btn-action primary" id="pwaSettingsInstallBtn" style="display: none; padding: 8px 14px; font-size: 0.86rem; white-space: nowrap;">📲 Cài đặt ứng dụng</button>
+          </div>
+        </div>
+
         <div id="saveToast" class="save-alert">
           <span>✅</span> Đã tự động lưu cài đặt vào trình duyệt!
         </div>
@@ -5547,7 +5593,7 @@
           <span>ℹ️</span> Giới Thiệu BlockDrop Tetris
         </h2>
         <p class="page-subtitle" style="font-size: 1.05rem; line-height: 1.6; color: var(--text-main);">
-          "Website game Tetris dành cho học sinh, được thiết kế với mục tiêu đơn giản, dễ sử dụng và mang lại trải nghiệm chơi game thú vị."
+          "Website game Tetris hiện đại dành cho học sinh — mượt mà trên máy tính lẫn điện thoại, tích hợp Đánh Boss, Multiplayer 1v1, AI và Tự quay Highlight."
         </p>
 
         <div class="about-meta-grid">
@@ -5557,30 +5603,30 @@
           </div>
           <div class="about-meta-card">
             <div class="label">Phiên Bản</div>
-            <div class="val">v1.1.0 Collapse Edition</div>
+            <div class="val">v2.0 · Boss &amp; Highlight Edition</div>
           </div>
           <div class="about-meta-card">
             <div class="label">Công Nghệ</div>
-            <div class="val">HTML5, CSS3, JavaScript Thuần</div>
+            <div class="val">Canvas 2D, TypeScript, Vite &amp; PWA</div>
           </div>
           <div class="about-meta-card">
-            <div class="label">Âm Thanh</div>
-            <div class="val">Web Audio API Synth</div>
+            <div class="label">Âm Thanh &amp; Clip</div>
+            <div class="val">Web Audio API &amp; Tự quay 10s (.webm)</div>
           </div>
           <div class="about-meta-card">
-            <div class="label">Lưu Trữ</div>
-            <div class="val">Cơ sở dữ liệu trực tuyến (Firebase Firestore)</div>
+            <div class="label">Lưu Trữ &amp; Realtime</div>
+            <div class="val">Firebase Firestore, IndexedDB &amp; WebSocket</div>
           </div>
           <div class="about-meta-card">
             <div class="label">Đối Tượng</div>
-            <div class="val">Học Sinh & Người Yêu Thích Tetris</div>
+            <div class="val">Học Sinh &amp; Người Yêu Thích Tetris</div>
           </div>
         </div>
 
         <div style="margin-top: 2rem; padding: 1.25rem; background: rgba(0,0,0,0.2); border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
           <h4 style="margin-bottom: 0.5rem; font-weight: 700;">🌟 Điểm Nổi Bật</h4>
           <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6;">
-            Trò chơi hỗ trợ 3 chế độ chơi: Đánh Rồng, Cơ Bản và Multiplayer 1v1 thời gian thực qua WebSocket. Bảng xếp hạng để trống sẵn sàng đón nhận kỷ lục của bạn, đi kèm hiệu ứng sụp đổ sống động khi vượt quá 2 ô giới hạn.
+            Hỗ trợ 3 đấu trường riêng biệt: Đánh 3 Boss (Hỏa Long 50K HP, Thủy Quái 100K HP, Rồng Băng 200K HP), Cơ Bản lưu Bảng xếp hạng trực tuyến (Hôm nay / Tuần / Mọi thời đại) và Multiplayer 1v1 qua WebSocket kèm 4 cấp độ AI. Tích hợp tự quay Highlight khi xếp nhanh &amp; chuẩn hoặc bấm phím H lưu 10 giây vừa chơi, đồng thời hỗ trợ cài đặt PWA chơi ngoại tuyến.
           </p>
         </div>
       </div>
@@ -5822,9 +5868,32 @@
     </div>
   </div>
 
+  <!-- PWA iOS SAFARI INSTALL GUIDE MODAL -->
+  <div id="pwaIosGuideModal" class="auth-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pwaIosGuideTitle">
+    <div class="auth-modal-card" style="max-width: 390px;">
+      <div class="auth-modal-header">
+        <h3 id="pwaIosGuideTitle" class="auth-modal-title">📲 Cài đặt trên iPhone / iPad</h3>
+        <button type="button" class="btn-close-modes" id="btnClosePwaIosModal" aria-label="Đóng">✕</button>
+      </div>
+      <p style="color: #cbd5e1; font-size: 0.92rem; line-height: 1.6; margin-bottom: 1rem;">
+        1. Nhấn nút <strong>Chia sẻ (Share)</strong> ở thanh công cụ trình duyệt Safari.<br>
+        2. Cuộn xuống và chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong>.<br>
+        3. Nhấn <strong>Thêm (Add)</strong> để mở BlockDrop Tetris như ứng dụng riêng và chơi offline.
+      </p>
+    </div>
+  </div>
+
+  <!-- OFFLINE CONNECTIVITY INDICATOR -->
+  <div id="pwaOfflineBanner" class="pwa-offline-pill" role="status" aria-live="polite">
+    <span class="pwa-offline-dot"></span>
+    <span>Chế độ Offline — Đang dùng dữ liệu đã lưu</span>
+  </div>
+
   <!-- ========================================================
        JAVASCRIPT GAME ENGINE & LOGIC
        ======================================================== -->
+  <script type="module" src="/src/gameRules.ts"></script>
+  <script type="module" src="/src/pwaClient.ts"></script>
   <script type="module" src="/src/firebaseClient.ts"></script>
   <script>
     /* ========================================================
@@ -6769,7 +6838,10 @@
         }
       } catch (e) {
         try {
-          const res = await fetch('/api/leaderboard');
+          const lbUrl = (window.firebaseStore && typeof window.firebaseStore.createApiUrl === 'function')
+            ? window.firebaseStore.createApiUrl('/api/leaderboard')
+            : '/api/leaderboard';
+          const res = await fetch(lbUrl);
           if (res.ok) {
             const data = await res.json();
             if (data && Array.isArray(data.entries)) {
@@ -6801,6 +6873,9 @@
     const MP_CLEAR_FREQ_WINDOW_MS = 10000;
 
     function calcMpFrequencyMultiplier(clearLog, nowMs) {
+      if (window.gameRules && typeof window.gameRules.calcMpFrequencyMultiplier === 'function') {
+        return window.gameRules.calcMpFrequencyMultiplier(clearLog, nowMs);
+      }
       if (!Array.isArray(clearLog) || clearLog.length === 0) return 1;
       const cutoff = nowMs - MP_CLEAR_FREQ_WINDOW_MS;
       const active = clearLog.filter(entry => entry && entry.time >= cutoff);
@@ -6824,6 +6899,9 @@
     }
 
     function recordMpLineClear(clearLog, clearedCount, nowMs = performance.now()) {
+      if (window.gameRules && typeof window.gameRules.recordMpLineClear === 'function') {
+        return window.gameRules.recordMpLineClear(clearLog, clearedCount, nowMs);
+      }
       if (!Array.isArray(clearLog) || clearedCount <= 0) return 1;
       const cutoff = nowMs - MP_CLEAR_FREQ_WINDOW_MS;
       while (clearLog.length > 0 && clearLog[0].time < cutoff) {
@@ -6836,6 +6914,9 @@
     }
 
     function getMpCurrentSpeedMultiplier(clearLog, nowMs = performance.now()) {
+      if (window.gameRules && typeof window.gameRules.getMpCurrentSpeedMultiplier === 'function') {
+        return window.gameRules.getMpCurrentSpeedMultiplier(clearLog, nowMs);
+      }
       if (!Array.isArray(clearLog)) return 1;
       const cutoff = nowMs - MP_CLEAR_FREQ_WINDOW_MS;
       while (clearLog.length > 0 && clearLog[0].time < cutoff) {
@@ -10584,7 +10665,9 @@
         }
 
         const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${proto}//${window.location.host}/ws`;
+        const wsUrl = (window.firebaseStore && typeof window.firebaseStore.getWsUrl === 'function')
+          ? window.firebaseStore.getWsUrl()
+          : `${proto}//${window.location.host}/ws`;
         this.setConnStatus('Đang kết nối máy chủ...', '');
 
         try {
@@ -10611,9 +10694,20 @@
         });
 
         this.ws.addEventListener('close', () => {
-          this.setConnStatus('Mất kết nối - Đang thử lại...', 'error');
+          const currentWsUrl = (window.firebaseStore && typeof window.firebaseStore.getWsUrl === 'function')
+            ? window.firebaseStore.getWsUrl()
+            : `${proto}//${window.location.host}/ws`;
+          const isStaticHostWithoutWs =
+            window.location.hostname.endsWith('.vercel.app') &&
+            currentWsUrl === `${proto}//${window.location.host}/ws`;
+          this.setConnStatus(
+            isStaticHostWithoutWs
+              ? 'Chưa gắn máy chủ Đấu Online (dùng Đấu AI ngay)'
+              : 'Mất kết nối - Đang thử lại...',
+            'error'
+          );
           const activePage = document.querySelector('.page-section.active');
-          if (activePage && (activePage.id === 'page-multiplayer' || (activePage.id === 'page-game' && game.gameMode === 'multiplayer' && game.mpVariant !== 'ai'))) {
+          if (!isStaticHostWithoutWs && activePage && (activePage.id === 'page-multiplayer' || (activePage.id === 'page-game' && game.gameMode === 'multiplayer' && game.mpVariant !== 'ai'))) {
             this.reconnectTimer = setTimeout(() => this.connect(), 2500);
           }
         });
@@ -12036,35 +12130,57 @@
       async init() {
         const store = await getFirebaseStore();
         if (this.token) {
-          try {
-            const res = await fetch('/api/auth/me', {
-              headers: { Authorization: `Bearer ${this.token}` }
+          const localUser = typeof store.parseLocalSessionToken === 'function'
+            ? store.parseLocalSessionToken(this.token)
+            : null;
+          if (localUser) {
+            this.user = localUser;
+            store.setActiveSessionUser(localUser.username);
+            const profile = await store.fetchPlayerProfile(localUser.username).catch(() => null);
+            if (profile) {
+              this.applyCloudProfile(profile);
+            }
+            fetchLeaderboardFromServer().then(() => {
+              const active = document.querySelector('.page-section.active');
+              if (active && active.id === 'page-leaderboard') {
+                renderLeaderboard();
+              }
             });
-            if (res.ok) {
-              const data = await res.json();
-              if (data && data.user) {
-                this.user = data.user;
-                store.setActiveSessionUser(data.user.username);
-                const profile = await store.fetchPlayerProfile(data.user.username).catch(() => null);
-                if (profile) {
-                  this.applyCloudProfile(profile);
-                }
-                fetchLeaderboardFromServer().then(() => {
-                  const active = document.querySelector('.page-section.active');
-                  if (active && active.id === 'page-leaderboard') {
-                    renderLeaderboard();
+          } else {
+            try {
+              const meUrl = typeof store.createApiUrl === 'function'
+                ? store.createApiUrl('/api/auth/me')
+                : '/api/auth/me';
+              const res = await fetch(meUrl, {
+                headers: { Authorization: `Bearer ${this.token}` }
+              });
+              const contentType = res.headers.get('content-type') || '';
+              if (res.ok && contentType.includes('application/json')) {
+                const data = await res.json();
+                if (data && data.user) {
+                  this.user = data.user;
+                  store.setActiveSessionUser(data.user.username);
+                  const profile = await store.fetchPlayerProfile(data.user.username).catch(() => null);
+                  if (profile) {
+                    this.applyCloudProfile(profile);
                   }
-                });
-              } else {
+                  fetchLeaderboardFromServer().then(() => {
+                    const active = document.querySelector('.page-section.active');
+                    if (active && active.id === 'page-leaderboard') {
+                      renderLeaderboard();
+                    }
+                  });
+                } else {
+                  this.setSession('', null);
+                  store.setActiveSessionUser(null);
+                }
+              } else if (res.status === 401) {
                 this.setSession('', null);
                 store.setActiveSessionUser(null);
               }
-            } else {
-              this.setSession('', null);
-              store.setActiveSessionUser(null);
+            } catch (e) {
+              // Giữ phiên hiện tại nếu tạm thời mất kết nối mạng / chế độ offline
             }
-          } catch (e) {
-            this.user = null;
           }
         }
         this.syncAllUI();
@@ -12220,7 +12336,10 @@
       }
 
       logout() {
-        fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+        const logoutUrl = (window.firebaseStore && typeof window.firebaseStore.createApiUrl === 'function')
+          ? window.firebaseStore.createApiUrl('/api/auth/logout')
+          : '/api/auth/logout';
+        fetch(logoutUrl, { method: 'POST' }).catch(() => {});
         if (window.firebaseStore) {
           window.firebaseStore.setActiveSessionUser(null);
         }
@@ -14152,6 +14271,9 @@
       }
 
       countBoardHoles(grid, excludedRows = null) {
+        if (window.gameRules && typeof window.gameRules.countBoardHoles === 'function') {
+          return window.gameRules.countBoardHoles(grid, excludedRows, COLS, TOTAL_ROWS);
+        }
         if (!Array.isArray(grid)) return 0;
         const excludedSet = excludedRows ? new Set(excludedRows) : null;
         let holes = 0;
@@ -14172,6 +14294,9 @@
       }
 
       countRemainingBlocks(grid, excludedRows = null) {
+        if (window.gameRules && typeof window.gameRules.countRemainingBlocks === 'function') {
+          return window.gameRules.countRemainingBlocks(grid, excludedRows, COLS, TOTAL_ROWS);
+        }
         if (!Array.isArray(grid)) return 0;
         const excludedSet = excludedRows ? new Set(excludedRows) : null;
         let blocks = 0;

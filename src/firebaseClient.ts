@@ -86,7 +86,9 @@ async function testConnection() {
     }
   }
 }
-void testConnection();
+if (typeof window !== 'undefined') {
+  void testConnection();
+}
 
 export function normalizeAccountKey(name: string): string {
   return String(name || '').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -110,6 +112,87 @@ function generateSaltHex(byteLen = 16): string {
   const arr = new Uint8Array(byteLen);
   crypto.getRandomValues(arr);
   return bytesToHex(arr);
+}
+
+function trimTrailingSlashes(url: string): string {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+export function getApiBaseUrl(): string {
+  const envUrl =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? String(import.meta.env.VITE_API_URL || '')
+      : '';
+  return trimTrailingSlashes(envUrl);
+}
+
+export function getWsUrl(): string {
+  const envWs =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? String(import.meta.env.VITE_WS_URL || '')
+      : '';
+  const cleanedWs = trimTrailingSlashes(envWs);
+  if (cleanedWs) return cleanedWs;
+
+  const apiBase = getApiBaseUrl();
+  if (apiBase) {
+    if (apiBase.startsWith('https://')) return `wss://${apiBase.slice(8)}/ws`;
+    if (apiBase.startsWith('http://')) return `ws://${apiBase.slice(7)}/ws`;
+  }
+  if (typeof window !== 'undefined' && window.location) {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    return `${proto}//${window.location.host}/ws`;
+  }
+  return '';
+}
+
+export function createApiUrl(routePath: string): string {
+  const base = getApiBaseUrl();
+  const normalized = routePath.startsWith('/') ? routePath : `/${routePath}`;
+  return base ? `${base}${normalized}` : normalized;
+}
+
+export function makeLocalSessionToken(username: string): string {
+  return `local:${encodeURIComponent(username)}`;
+}
+
+export function parseLocalSessionToken(token: string): { id: string; username: string } | null {
+  if (!token || !token.startsWith('local:')) return null;
+  try {
+    const username = decodeURIComponent(token.slice(6)).trim();
+    if (!/^[a-zA-Z0-9_.-]{3,16}$/.test(username)) return null;
+    return { id: normalizeAccountKey(username), username };
+  } catch {
+    return null;
+  }
+}
+
+async function requestSessionToken(username: string, password: string): Promise<string> {
+  try {
+    const sessionRes = await fetch(createApiUrl('/api/auth/session'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const contentType = sessionRes.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      // Static-only host (e.g., Vercel without separate Node backend): fallback cleanly
+      return makeLocalSessionToken(username);
+    }
+    const sessionData = await sessionRes.json().catch(() => ({}));
+    if (sessionRes.ok && sessionData.token) {
+      return String(sessionData.token);
+    }
+    if (sessionRes.status === 404 || sessionRes.status === 405) {
+      return makeLocalSessionToken(username);
+    }
+    throw new Error(sessionData.error || 'Không thể khởi tạo phiên đăng nhập.');
+  } catch (err) {
+    if (err instanceof Error && !err.message.includes('Failed to fetch') && !err.message.includes('NetworkError') && !err.message.includes('Load failed')) {
+      throw err;
+    }
+    return makeLocalSessionToken(username);
+  }
 }
 
 async function derivePasswordHash(password: string, saltHex: string): Promise<string> {
@@ -136,7 +219,7 @@ async function derivePasswordHash(password: string, saltHex: string): Promise<st
     return bytesToHex(new Uint8Array(bits));
   }
 
-  const res = await fetch('/api/auth/derive', {
+  const res = await fetch(createApiUrl('/api/auth/derive'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ password, salt: saltHex }),
@@ -282,18 +365,10 @@ export async function registerAccount(
   }
 
   activeUsernameKey = usernameKey;
-  const sessionRes = await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  const sessionData = await sessionRes.json().catch(() => ({}));
-  if (!sessionRes.ok || !sessionData.token) {
-    throw new Error(sessionData.error || 'Không thể khởi tạo phiên đăng nhập.');
-  }
+  const token = await requestSessionToken(username, password);
 
   return {
-    token: sessionData.token as string,
+    token,
     user: { id: usernameKey, username },
     profile: settings,
   };
@@ -335,20 +410,12 @@ export async function loginAccount(rawUsername: string, password: string) {
   }
 
   activeUsernameKey = usernameKey;
-  const sessionRes = await fetch('/api/auth/session', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username: data.username, password }),
-  });
-  const sessionData = await sessionRes.json().catch(() => ({}));
-  if (!sessionRes.ok || !sessionData.token) {
-    throw new Error(sessionData.error || 'Không thể khởi tạo phiên đăng nhập.');
-  }
+  const token = await requestSessionToken(data.username, password);
 
   const profile = await fetchPlayerProfile(data.username);
 
   return {
-    token: sessionData.token as string,
+    token,
     user: { id: usernameKey, username: data.username },
     profile,
   };
@@ -762,6 +829,10 @@ const firebaseStore = {
   submitLeaderboardScore,
   setActiveSessionUser,
   getVnDateParts,
+  getApiBaseUrl,
+  getWsUrl,
+  createApiUrl,
+  parseLocalSessionToken,
 };
 
 declare global {
@@ -770,5 +841,7 @@ declare global {
   }
 }
 
-window.firebaseStore = firebaseStore;
-window.dispatchEvent(new CustomEvent('firebase-store-ready'));
+if (typeof window !== 'undefined') {
+  window.firebaseStore = firebaseStore;
+  window.dispatchEvent(new CustomEvent('firebase-store-ready'));
+}
