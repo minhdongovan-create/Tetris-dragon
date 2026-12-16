@@ -59,7 +59,7 @@
 
 Website đã được triển khai trực tuyến trên **Vercel**, người chơi có thể mở trực tiếp bằng trình duyệt mà không cần cài đặt hay chạy máy chủ cục bộ:
 
-- **Link truy cập ứng dụng:** [https://tetris-dragon-v79l.vercel.app/](https://tetris-dragon-v79l.vercel.app/)
+- **Link truy cập ứng dụng:** [https://tetris-dragonbydo-31g6law9y-tetrisers.vercel.app/](https://tetris-dragonbydo-31g6law9y-tetrisers.vercel.app/)
 - **Thiết bị hỗ trợ:** Máy tính (Windows/macOS/Linux) và điện thoại/máy tính bảng (trình duyệt Chrome, Safari, Edge). Hỗ trợ cài đặt thành **PWA** để mở trực tiếp như ứng dụng và chơi ngoại tuyến (Cơ bản, Đánh Boss, Đấu AI).
 - **Cấu hình triển khai (dành cho thành viên quản lý Vercel):**
   - Các biến môi trường cần thiết được khai báo trong mục **Project Settings → Environment Variables** trên Vercel (dựa theo tên biến tham chiếu trong `.env.example`, tuyệt đối không đưa giá trị khóa API hay mật khẩu lên README/repo).
